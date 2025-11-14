@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Bahrain Real Estate – AI Intelligence Map (Prototype)</title>
+
+  <!-- ArcGIS JavaScript API -->
+  <link rel="stylesheet" href="https://js.arcgis.com/4.30/esri/themes/light/main.css" />
+  <script src="https://js.arcgis.com/4.30/"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      background: #f3f4f6;
+      color: #1f2933;
+    }
+
+    .app-shell {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* TOP BAR ------------------------------------------------------ */
+    .top-bar {
+      height: 44px;
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border-bottom: 1px solid #e1e4ea;
+      z-index: 2;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #111827;
+      margin-right: 10px;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      color: #6b7280;
+    }
+
+    .search-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #d0d7e2;
+      background: #f9fafb;
+      font-size: 13px;
+      color: #4b5563;
+    }
+
+    .search-icon {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #9ca3af;
+    }
+
+    .lang-toggle {
+      display: flex;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #d0d7e2;
+      font-size: 11px;
+    }
+
+    .lang-btn {
+      padding: 3px 8px;
+      cursor: pointer;
+      background: #ffffff;
+      color: #4b5563;
+      border: none;
+      outline: none;
+    }
+
+    .lang-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .toolbar-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid #d0d7e2;
+      background: #ffffff;
+    }
+
+    .main-layout {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+
+    /* Esri map container */
+    #viewDiv {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* LEFT PANEL --------------------------------------------------- */
+    .left-panel {
+      position: absolute;
+      top: 52px;
+      left: 10px;
+      width: 340px;
+      max-height: calc(100vh - 70px);
+      background: #ffffff;
+      border-radius: 10px;
+      border: 1px solid #e1e4ea;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+      z-index: 3;
+    }
+
+    .left-panel-header {
+      padding: 10px 14px 8px;
+      border-bottom: 1px solid #edf0f5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .left-panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .left-panel-title-sub {
+      font-size: 11px;
+      color: #6b7280;
+    }
+
+    .left-panel-title-ar {
+      font-size: 10px;
+      color: #6b7280;
+      margin-top: 1px;
+    }
+
+    .left-panel-body {
+      padding: 8px 14px 10px;
+      overflow: auto;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .left-panel-body p { margin-bottom: 6px; }
+
+    .ai-note {
+      font-size: 10px;
+      color: #9ca3af;
+      border-top: 1px solid #edf0f5;
+      padding-top: 5px;
+      margin-top: 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 4px;
+      margin-bottom: 4px;
+    }
+
+    th, td {
+      padding: 3px 2px;
+      text-align: left;
+    }
+
+    th {
+      font-size: 10px;
+      font-weight: 600;
+      color: #6b7280;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    td {
+      font-size: 10px;
+      color: #111827;
+      border-bottom: 1px solid #f3f4f6;
+      vertical-align: top;
+    }
+
+    /* AI INPUT + CHAT --------------------------------------------- */
+    .ai-input {
+      padding: 8px 14px;
+      border-bottom: 1px solid #edf0f5;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .ai-placeholder-hint {
+      font-size: 10px;
+      color: #6b7280;
+    }
+
+    .ai-input-box {
+      width: 100%;
+      padding: 6px 10px;
+      font-size: 12px;
+      border: 1px solid #d0d7e2;
+      border-radius: 6px;
+      background: #fafafa;
+    }
+
+    .chat-bubble {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: #f3f4ff;
+      font-size: 10px;
+      color: #111827;
+    }
+
+    .chat-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #4b5563;
+      margin-bottom: 2px;
+    }
+
+    /* SPAR PANEL --------------------------------------------------- */
+    .spar-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+
+    .spar-card {
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      padding: 6px;
+      background: #f9fafb;
+    }
+
+    .spar-title {
+      font-size: 10px;
+      font-weight: 600;
+      margin-bottom: 2px;
+      color: #111827;
+    }
+
+    .spar-title span {
+      font-weight: 500;
+      color: #4b5563;
+    }
+
+    .spar-body {
+      font-size: 10px;
+      color: #4b5563;
+    }
+
+    .spar-body ul {
+      padding-left: 12px;
+      margin: 0;
+    }
+
+    .spar-body li {
+      margin-bottom: 2px;
+    }
+
+    /* RIGHT PANEL -------------------------------------------------- */
+    .right-panel {
+      position: absolute;
+      top: 52px;
+      right: 10px;
+      width: 270px;
+      max-height: calc(100vh - 70px);
+      background: transparent;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 3;
+      pointer-events: none; /* container transparent to map */
+    }
+
+    .widget {
+      pointer-events: auto; /* widgets clickable */
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: rgba(255, 255, 255, 0.96);
+      padding: 8px 9px;
+      font-size: 11px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+    }
+
+    .widget-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 2px;
+    }
+
+    .widget-subtitle {
+      font-size: 10px;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
+    .widget-subtitle-ar {
+      font-size: 9px;
+      color: #9ca3af;
+      margin-top: -2px;
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 20px;
+      font-weight: 600;
+      color: #111827;
+      margin: 2px 0;
+    }
+
+    .metric-scale {
+      font-size: 10px;
+      color: #6b7280;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+      margin-bottom: 2px;
+    }
+
+    .bar-label {
+      font-size: 10px;
+      color: #374151;
+    }
+
+    .bar-value {
+      font-size: 10px;
+      color: #6b7280;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: #edf0f5;
+      overflow: hidden;
+      margin-top: 2px;
+      margin-bottom: 3px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(to right, #22c55e, #2563eb);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 5px;
+    }
+
+    .pill {
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px solid #e5e7eb;
+      font-size: 10px;
+      background: #f9fafb;
+      color: #374151;
+      white-space: nowrap;
+    }
+
+    .pill.active {
+      background: #ecfdf3;
+      border-color: #22c55e;
+      color: #166534;
+    }
+
+    .widget-footer-link {
+      font-size: 10px;
+      color: #2563eb;
+      margin-top: 4px;
+      cursor: default;
+    }
+
+    .list-item {
+      padding: 4px 0;
+      border-bottom: 1px dashed #edf0f5;
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .list-name {
+      font-size: 10px;
+      color: #374151;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-score {
+      font-size: 10px;
+      color: #6b7280;
+    }
+
+    .layer-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .layer-toggle-row label {
+      font-size: 10px;
+      color: #374151;
+      cursor: pointer;
+    }
+
+    .analytic-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      margin-bottom: 3px;
+    }
+
+    .analytic-label {
+      color: #374151;
+    }
+
+    .analytic-value {
+      color: #111827;
+      font-weight: 600;
+    }
+
+    .analytic-note {
+      font-size: 9px;
+      color: #9ca3af;
+      margin-top: 4px;
+    }
+
+    /* Small-screen fallback */
+    @media (max-width: 1024px) {
+      .left-panel, .right-panel {
+        display: none;
+      }
+      #viewDiv {
+        inset: 44px 0 0 0;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Top search / toolbar -->
+  <div class="top-bar">
+    <div>
+      <div class="brand-title">Bahrain Real Estate – AI Intelligence Map</div>
+      <div class="brand-sub">Prototype • Demo only</div>
+    </div>
+
+    <div class="search-box">
+      <div class="search-icon"></div>
+      <span>Search for an area, block, or street in Bahrain…</span>
+    </div>
+
+    <div class="lang-toggle" title="Language / اللغة">
+      <button class="lang-btn active" type="button">EN</button>
+      <button class="lang-btn" type="button">AR</button>
+    </div>
+
+    <div class="toolbar-icon"></div>
+  </div>
+
+  <div class="main-layout">
+    <!-- Esri Map -->
+    <div id="viewDiv"></div>
+
+    <!-- LEFT PANEL: AI + SPAR -->
+    <aside class="left-panel">
+      <div class="left-panel-header">
+        <div>
+          <div class="left-panel-title">
+            Bahrain Real Estate – AI Intelligence Map (Prototype)
+          </div>
+          <div class="left-panel-title-sub">
+            Ask questions • See AI scores
+          </div>
+          <div class="left-panel-title-ar">
+            خريطة الذكاء العقاري في البحرين (عرض تجريبي) • اطرح أسئلة وشاهد النتائج
+          </div>
+        </div>
+        <div style="font-size: 14px; color:#9ca3af;">⋮</div>
+      </div>
+
+      <!-- AI Input + Chat -->
+      <div class="ai-input">
+        <div class="ai-placeholder-hint">
+          Example question / مثال لسؤال:
+          <strong>“Where are the strongest residential growth areas in Capital Governorate?”</strong>
+        </div>
+        <input
+          class="ai-input-box"
+          type="text"
+          placeholder="Type a question (demo only) – اكتب سؤالك هنا (تجريبي)"
+        >
+        <div class="chat-bubble">
+          <div class="chat-label">AI response (prototype) / إجابة الذكاء الاصطناعي (تجريبي)</div>
+          <div>
+            For this demo, the AI highlights Seef District, Manama CBD, Juffair waterfront, Riffa
+            and parts of Isa Town as priority growth areas based on mixed land use, accessibility,
+            and visible development activity.
+          </div>
+        </div>
+      </div>
+
+      <!-- Main body: summary + table + SPAR -->
+      <div class="left-panel-body">
+        <p><strong>AI summary (demo only)</strong></p>
+        <p>
+          The AI suggests the strongest opportunities are in
+          <strong>Seef District, Manama CBD, Juffair waterfront, Riffa</strong> and parts of
+          <strong>Isa Town</strong>. These locations offer good access, mixed land uses, and visible
+          ongoing development activity.
+        </p>
+
+        <table>
+          <thead>
+          <tr>
+            <th>Area / المنطقة</th>
+            <th>Score / مؤشر</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr><td>Seef District</td><td>6.9</td></tr>
+          <tr><td>Manama CBD</td><td>6.7</td></tr>
+          <tr><td>Juffair &amp; Hoora</td><td>6.4</td></tr>
+          <tr><td>Riffa (views)</td><td>6.1</td></tr>
+          <tr><td>Isa Town</td><td>5.8</td></tr>
+          </tbody>
+        </table>
+
+        <!-- SPAR cards -->
+        <p><strong>SPAR – How the AI agent thinks / كيف يفكر الوكيل الذكي</strong></p>
+        <div class="spar-grid">
+          <div class="spar-card">
+            <div class="spar-title">SENSE <span>/ جمع البيانات</span></div>
+            <div class="spar-body">
+              <ul>
+                <li>Maps, land use, zoning</li>
+                <li>Access to roads &amp; services</li>
+                <li>Nearby amenities &amp; schools</li>
+              </ul>
+            </div>
+          </div>
+          <div class="spar-card">
+            <div class="spar-title">PLAN <span>/ التخطيط</span></div>
+            <div class="spar-body">
+              <ul>
+                <li>Score each block or area</li>
+                <li>Compare governorates</li>
+                <li>Rank top opportunity zones</li>
+              </ul>
+            </div>
+          </div>
+          <div class="spar-card">
+            <div class="spar-title">ACT <span>/ التنفيذ</span></div>
+            <div class="spar-body">
+              <ul>
+                <li>Highlight clusters on the map</li>
+                <li>Prepare simple reports</li>
+                <li>Suggest focus locations</li>
+              </ul>
+            </div>
+          </div>
+          <div class="spar-card">
+            <div class="spar-title">REFLECT <span>/ التعلم والتحسين</span></div>
+            <div class="spar-body">
+              <ul>
+                <li>Review feedback from planners</li>
+                <li>Adjust weights and thresholds</li>
+                <li>Continuously improve the scores</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-note">
+          This is a <strong>prototype demo</strong>. All values and explanations are synthetic and
+          <strong>not based on real transactions or official valuations</strong>.
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT PANEL: Metrics, layers, analytics -->
+    <aside class="right-panel">
+      <!-- Opportunity index -->
+      <section class="widget">
+        <div class="widget-title">Bahrain Real Estate Opportunity Index</div>
+        <div class="widget-subtitle">
+          Combined score from 1 to 7 (higher = stronger opportunity)
+        </div>
+        <div class="widget-subtitle-ar">
+          مؤشر مركب من ١ إلى ٧ – كلما ارتفع الرقم زادت قوة الفرصة
+        </div>
+        <div class="metric-value">5.52</div>
+        <div class="metric-scale">Average score for Bahrain / متوسط البحرين</div>
+      </section>
+
+      <!-- Governorate scores -->
+      <section class="widget">
+        <div class="widget-title">Governorate scores / مؤشرات المحافظات</div>
+        <div class="widget-subtitle">How strong each area is compared to others</div>
+
+        <div class="bar-row">
+          <span class="bar-label">Capital Governorate</span>
+          <span class="bar-value">6.4</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:86%;"></div></div>
+
+        <div class="bar-row">
+          <span class="bar-label">Northern Governorate</span>
+          <span class="bar-value">5.9</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:78%;"></div></div>
+
+        <div class="bar-row">
+          <span class="bar-label">Southern Governorate</span>
+          <span class="bar-value">5.1</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:68%;"></div></div>
+
+        <div class="bar-row">
+          <span class="bar-label">Muharraq Governorate</span>
+          <span class="bar-value">5.0</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:66%;"></div></div>
+      </section>
+
+      <!-- Neighbourhood clusters -->
+      <section class="widget">
+        <div class="widget-title">Neighbourhood opportunity scores</div>
+        <div class="widget-subtitle">Example high-opportunity locations</div>
+
+        <div class="list-item">
+          <span class="list-name">Seef District</span>
+          <span class="list-score">6.9</span>
+        </div>
+        <div class="list-item">
+          <span class="list-name">Manama CBD</span>
+          <span class="list-score">6.7</span>
+        </div>
+        <div class="list-item">
+          <span class="list-name">Juffair &amp; Hoora</span>
+          <span class="list-score">6.4</span>
+        </div>
+        <div class="list-item">
+          <span class="list-name">Riffa (Al Riffa / West)</span>
+          <span class="list-score">6.1</span>
+        </div>
+        <div class="list-item">
+          <span class="list-name">Isa Town &amp; educational belt</span>
+          <span class="list-score">5.8</span>
+        </div>
+        <div class="list-item">
+          <span class="list-name">Amwaj &amp; Dilmunia (waterfront)</span>
+          <span class="list-score">5.6</span>
+        </div>
+
+        <div class="widget-footer-link">View all areas in Bahrain / عرض جميع المناطق في البحرين</div>
+      </section>
+
+      <!-- Property type -->
+      <section class="widget">
+        <div class="widget-title">Property type / نوع العقار</div>
+        <div class="widget-subtitle">Choose the type of property to focus on</div>
+
+        <div class="pill-row">
+          <div class="pill active">Residential / سكني</div>
+          <div class="pill">Commercial / تجاري</div>
+          <div class="pill">Mixed-use / متعدد الاستخدام</div>
+          <div class="pill">Waterfront / واجهة بحرية</div>
+          <div class="pill">Affordable housing / إسكان ميسر</div>
+        </div>
+      </section>
+
+      <!-- Layer toggles -->
+      <section class="widget">
+        <div class="widget-title">Map layers / طبقات الخريطة</div>
+        <div class="widget-subtitle">Toggle example layers (demo only)</div>
+
+        <div class="layer-toggle-row">
+          <input type="checkbox" id="chk-hotspots" checked />
+          <label for="chk-hotspots">AI hotspots (points)</label>
+        </div>
+        <div class="layer-toggle-row">
+          <input type="checkbox" id="chk-zones" checked />
+          <label for="chk-zones">Sample zoning / opportunity zones</label>
+        </div>
+      </section>
+
+      <!-- Analytics widget -->
+      <section class="widget">
+        <div class="widget-title">Key analytics (demo) / مؤشرات رئيسية (تجريبي)</div>
+        <div class="widget-subtitle">Illustrative values for explanation only</div>
+
+        <div class="analytic-row">
+          <span class="analytic-label">Average residential yield</span>
+          <span class="analytic-value">5.2% (demo)</span>
+        </div>
+        <div class="analytic-row">
+          <span class="analytic-label">New building permits (12 months)</span>
+          <span class="analytic-value">+18% (demo)</span>
+        </div>
+        <div class="analytic-row">
+          <span class="analytic-label">Vacancy trend</span>
+          <span class="analytic-value">Slightly down</span>
+        </div>
+        <div class="analytic-row">
+          <span class="analytic-label">Top growth corridor</span>
+          <span class="analytic-value">Seef → Manama → Juffair</span>
+        </div>
+
+        <div class="analytic-note">
+          These analytics are placeholders to show how AI-driven real estate dashboards could look in
+          a production system.
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+  require([
+    "esri/Map",
+    "esri/views/MapView",
+    "esri/Graphic",
+    "esri/layers/GraphicsLayer"
+  ], function (Map, MapView, Graphic, GraphicsLayer) {
+
+    const map = new Map({
+      basemap: "arcgis-light-gray" // Esri Light Gray Canvas
+    });
+
+    const view = new MapView({
+      container: "viewDiv",
+      map: map,
+      center: [50.5860, 26.2285], // Manama, Bahrain
+      zoom: 11,
+      constraints: {
+        minZoom: 9,
+        maxZoom: 15
+      }
+    });
+
+    // Hotspots layer (points)
+    const hotspotsLayer = new GraphicsLayer({ id: "hotspotsLayer" });
+    map.add(hotspotsLayer);
+
+    const hotspots = [
+      { name: "Manama CBD",        lon: 50.5860, lat: 26.2350, color: [37, 99, 235, 0.9] },
+      { name: "Seef District",     lon: 50.5460, lat: 26.2360, color: [249, 115, 22, 0.9] },
+      { name: "Juffair & Hoora",   lon: 50.6200, lat: 26.2190, color: [22, 163, 74, 0.9] },
+      { name: "Riffa",             lon: 50.5550, lat: 26.1200, color: [234, 179, 8, 0.9] },
+      { name: "Isa Town",          lon: 50.5500, lat: 26.1650, color: [79, 70, 229, 0.9] }
+    ];
+
+    hotspots.forEach(h => {
+      const point = {
+        type: "point",
+        longitude: h.lon,
+        latitude: h.lat
+      };
+
+      const markerSymbol = {
+        type: "simple-marker",
+        style: "circle",
+        color: h.color,
+        size: 9,
+        outline: {
+          color: [255, 255, 255, 0.9],
+          width: 1
+        }
+      };
+
+      const attributes = {
+        Name: h.name
+      };
+
+      const popupTemplate = {
+        title: "{Name}",
+        content:
+          "Example AI-highlighted real estate opportunity hotspot in Bahrain (prototype demo)."
+      };
+
+      const graphic = new Graphic({
+        geometry: point,
+        symbol: markerSymbol,
+        attributes: attributes,
+        popupTemplate: popupTemplate
+      });
+
+      hotspotsLayer.add(graphic);
+    });
+
+    // Zoning / opportunity polygons layer
+    const zonesLayer = new GraphicsLayer({ id: "zonesLayer" });
+    map.add(zonesLayer);
+
+    // Very simple sample polygons around some hotspots (not real data)
+    const sampleZones = [
+      {
+        name: "Seef mixed-use zone (demo)",
+        coords: [
+          [50.538, 26.242],
+          [50.555, 26.242],
+          [50.555, 26.230],
+          [50.538, 26.230]
+        ],
+        fill: [59, 130, 246, 0.12],
+        outline: [37, 99, 235, 0.8]
+      },
+      {
+        name: "Manama CBD core (demo)",
+        coords: [
+          [50.580, 26.240],
+          [50.596, 26.240],
+          [50.596, 26.228],
+          [50.580, 26.228]
+        ],
+        fill: [16, 185, 129, 0.12],
+        outline: [5, 150, 105, 0.8]
+      },
+      {
+        name: "Juffair waterfront band (demo)",
+        coords: [
+          [50.617, 26.223],
+          [50.635, 26.223],
+          [50.635, 26.212],
+          [50.617, 26.212]
+        ],
+        fill: [249, 115, 22, 0.12],
+        outline: [217, 119, 6, 0.8]
+      }
+    ];
+
+    sampleZones.forEach(z => {
+      const polygon = {
+        type: "polygon",
+        rings: [z.coords]
+      };
+
+      const symbol = {
+        type: "simple-fill",
+        color: z.fill,
+        outline: {
+          color: z.outline,
+          width: 1
+        }
+      };
+
+      const attributes = {
+        Name: z.name
+      };
+
+      const popupTemplate = {
+        title: "{Name}",
+        content:
+          "Illustrative opportunity / zoning polygon for the prototype. Not official planning data."
+      };
+
+      const graphic = new Graphic({
+        geometry: polygon,
+        symbol: symbol,
+        attributes: attributes,
+        popupTemplate: popupTemplate
+      });
+
+      zonesLayer.add(graphic);
+    });
+
+    // Layer toggles
+    const chkHotspots = document.getElementById("chk-hotspots");
+    const chkZones = document.getElementById("chk-zones");
+
+    chkHotspots.addEventListener("change", () => {
+      hotspotsLayer.visible = chkHotspots.checked;
+    });
+
+    chkZones.addEventListener("change", () => {
+      zonesLayer.visible = chkZones.checked;
+    });
+
+    // Simple language toggle visual (no full translation logic, just UI highlight)
+    const langButtons = document.querySelectorAll(".lang-btn");
+    langButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        langButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+  });
+</script>
+</body>
+</html>
